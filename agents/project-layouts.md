@@ -178,6 +178,7 @@ book-project/
       chapter01/
         summary.md
         scene-list.md
+        reader-state.json
         storyboards/
         drafts/
           attempt01/
@@ -187,6 +188,7 @@ book-project/
       chapter02/
         summary.md
         scene-list.md
+        reader-state.json
         storyboards/
         drafts/
           attempt01/
@@ -241,6 +243,7 @@ series-project/
       chapter01/
         summary.md
         scene-list.md
+        reader-state.json
         storyboards/
         drafts/
           attempt01/
@@ -253,6 +256,7 @@ series-project/
       chapter01/
         summary.md
         scene-list.md
+        reader-state.json
         storyboards/
         drafts/
           attempt01/

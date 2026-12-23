@@ -1,6 +1,6 @@
 """Check real workflow text and synthetic artifacts. No generation or model calls."""
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 from unittest import TestCase, main
 
@@ -27,7 +27,7 @@ def field(block, heading):
 class Boundary(TestCase):
     def setUp(self):
         self.docs = {p: (AGENTS / p).read_text() for p in
-                     (AUTHOR, REVIEW, LAYOUT, RULES, "steps/drafting.md")}
+                     (AUTHOR, REVIEW, LAYOUT, RULES, "revision.md", "steps/drafting.md")}
         self.files = {p.relative_to(CASE).as_posix(): p.read_text()
                       for p in CASE.rglob("*") if p.is_file()}
 
@@ -43,8 +43,33 @@ class Boundary(TestCase):
                        "Include older items", "Retain through silence",
                        "Replace a changed value and source", "only on reader-visible resolution",
                        "emit only survivors", "output under review only", "IDs replaced or retired",
-                       "known stale", "Storyboarding blocks", "UNVERIFIABLE (reader_state_in)"):
+                       "Missing (including legacy), malformed, conflicting, known stale, "
+                       "wrong-chapter or over-budget state is never an empty seed",
+                       "Exclude concealed, character-only and purely local detail",
+                       "Never evict by age, immediate relevance or capacity",
+                       "Storyboarding blocks", "UNVERIFIABLE (reader_state_in)",
+                       "seed on the first block **and** for the outgoing snapshot on the final block",
+                       "unestablished extra item, wrong ID or source, stale or incorrect `fact`",
+                       "Do not draft from affected entries or use stale snapshots as seeds",
+                       "Reader-state refresh blocked: <chapter-folder> onward",
+                       "Treat every covered seed as invalid",
+                       "Advance the warning as each chapter clears",
+                       "Only then mark this warning resolved",
+                       "Preserve all blocks; do not rerun `storyboarding`",
+                       "Stop on invalid inputs, incomplete blocks, conflicts with the edited plan",
+                       "Never infer prior facts from stale entries",
+                       "Write only `<chapter-folder>/reader-state.json` after validation",
+                       "changed from before the edits (or comparison is unavailable), repeat for "
+                       "the next storyboarded chapter in order, including across books",
+                       "Never skip a gap",
+                       "Stop when both are unchanged"):
             self.assertIn(phrase, rules)
+        revision = " ".join(docs["revision.md"].split())
+        self.assertIn("ask to include conflicting lines outside the agreed scope", revision)
+        self.assertIn("If declined, leave those lines intact and record the blocked refresh", revision)
+        self.assertIn("never sweep results as reader evidence", revision)
+        for path in (AUTHOR, REVIEW, "revision.md"):
+            self.assertIn("snapshot-only refresh in `agents/reader-state.md`", docs[path])
         self.assertIn("**8192 bytes** and **32 live items**", " ".join(docs[RULES].split()))
         for name in (AUTHOR, REVIEW):
             for path in ("<prior-reader-state>", "<prior-scene-storyboards>",
@@ -52,6 +77,9 @@ class Boundary(TestCase):
                          "<chapter-folder>/storyboards-planning.md"):
                 self.assertIn("  - " + path, inputs(name))
             self.assertIn("path: <prior-reader-state>\n    kind: source\n    required: false", docs[name])
+            self.assertIn("  - open-questions.md", inputs(name))
+            self.assertIn("path: open-questions.md\n    kind: source\n    required: false", docs[name])
+            self.assertIn("check unresolved refresh warnings", docs[name])
             self.assertNotIn("draft", str(inputs(name)))
         output = "  - <chapter-folder>/reader-state.json"
         self.assertIn(output, docs[AUTHOR].partition("outputs:\n")[2].split("preconditions:")[0])
@@ -61,6 +89,9 @@ class Boundary(TestCase):
         self.assertIn("Follow the ordered pass and blocker rules in `agents/reader-state.md`", author)
         self.assertIn("Seed the rolling ledger with `<prior-reader-state>`", author)
         self.assertIn("Select from the rolling ledger", author)
+        self.assertIn("Persist only the live chapter-close snapshot.", author)
+        self.assertIn("do not use the opening sentinels, guess, scan earlier storyboards, "
+                      "or read prior prose.", author)
         review = docs[REVIEW].partition("## Behavior")[2]
         check4 = review.partition("#### Check 4:")[2]
         self.assertIn("Replay `agents/reader-state.md`", check4)
@@ -77,14 +108,38 @@ class Boundary(TestCase):
         self.assertNotIn("reader-state.json", docs["steps/drafting.md"])
 
     def snapshot(self, data, chapter):
+        def path(value):
+            self.assertFalse(PureWindowsPath(value).anchor)
+            self.assertNotIn("\\", value)
+            self.assertFalse({"", ".", ".."}.intersection(value.split("/")))
+
+        def fields(obj, keys):
+            self.assertIsInstance(obj, dict)
+            self.assertEqual(set(obj), set(keys))
+            for key in keys:
+                if key != "live":
+                    value = obj[key]
+                    self.assertIsInstance(value, str)
+                    self.assertTrue(value.strip())
+                    self.assertEqual(value.splitlines(), [value])
+
         self.assertLessEqual(len(data.encode()), 8192)
         obj = json.loads(data)
+        fields(obj, ("chapter", "live"))
+        path(obj["chapter"])
         self.assertEqual(obj["chapter"], chapter)
+        self.assertIsInstance(obj["live"], list)
         self.assertLessEqual(len(obj["live"]), 32)
-        self.assertEqual(len({r["id"] for r in obj["live"]}), len(obj["live"]))
+        ids = []
+        for row in obj["live"]:
+            fields(row, ("id", "source", "fact"))
+            self.assertRegex(row["id"], r"\A[A-Za-z0-9_-]+\Z")
+            path(row["source"])
+            ids.append(row["id"])
+        self.assertEqual(ids, sorted(set(ids)))
         return obj["live"]
 
-    def artifacts(self, files):
+    def artifacts(self, files, promise=BELL):
         self.assertNotIn("reveals.md", files)
         for chapter in (FIRST, SECOND):
             self.assertIn("signal", files[chapter + "/summary.md"])
@@ -94,6 +149,9 @@ class Boundary(TestCase):
                 block = files[f"{chapter}/storyboards/{scene}-beat01-storyboard.md"]
                 self.assertIn(f'scene_ref: "{chapter}/scene-list.md#{scene}"', block)
                 self.assertIn("beat_index: 1\n", block)
+                if chapter == SECOND and scene == "scene01" and "beat_type: reveal\n" in block:
+                    self.assertNotIn("### Block 001 — CLEAN", files[REPORT],
+                                     "uncovered opening reveal requires UNSETUP (reveal)")
                 self.assertIn("beat_type: action\n", block)
                 self.assertEqual(block.count("## Reader state in\n"), 1)
                 self.assertEqual(block.count("## Since previous scene\n"), 1)
@@ -105,11 +163,12 @@ class Boundary(TestCase):
         item = rows[0]
         self.assertEqual(item["source"], EARLY)
         self.assertEqual(item["id"], "bell")
-        self.assertEqual(item["fact"], BELL)
-        self.assertIn(item["fact"], field(files[item["source"]], "Reader takeaway").splitlines())
+        self.assertIn(promise, field(files[EARLY], "Reader takeaway").splitlines())
+        self.assertEqual(item["fact"], promise, "chapter01 block 001: INCONSISTENT (reader_state_in)")
         self.assertNotRegex(files[LAST].replace("## Craft signal", "").lower(), "bell|passage|signal")
         self.assertIn("gate is open", field(files[LAST], "Reader takeaway"))
-        self.assertEqual(field(files[ENTRY], "Reader state in"), item["fact"])
+        self.assertEqual(field(files[ENTRY], "Reader state in"), item["fact"],
+                         "chapter02 block 001: INCONSISTENT (reader_state_in)")
         self.assertIn("gate to the crossing", field(files[ENTRY], "Since previous scene"))
         self.assertIn(CHANGE, field(files[ENTRY], "Reader takeaway").splitlines())
         self.assertEqual(field(files[END], "Reader state in"), CHANGE)
@@ -131,6 +190,19 @@ class Boundary(TestCase):
     def test_two_chapters(self):
         self.artifacts(self.files)
 
+    def test_hand_edit(self):
+        f = self.files.copy()
+        edited = "Three bells promise safe passage."
+        f[EARLY] = f[EARLY].replace(BELL, edited).replace("single-bell", "three-bell")
+        with self.assertRaisesRegex(AssertionError, r"chapter01 block 001: INCONSISTENT"):
+            self.artifacts(f, edited)
+        # Model the snapshot-only refresh. Chapter 2 still has the old entry.
+        f[SEED] = f[SEED].replace(BELL, edited)
+        with self.assertRaisesRegex(AssertionError, r"chapter02 block 001: INCONSISTENT"):
+            self.artifacts(f, edited)
+        f[ENTRY] = f[ENTRY].replace(BELL, edited).replace("one toll", "three tolls")
+        self.artifacts(f, edited)
+
     def test_workflow_mutations(self):
         self.contract(self.docs)
         for path, marker in ((RULES, "## Ordered pass"), (AUTHOR, "## Behavior"),
@@ -141,6 +213,26 @@ class Boundary(TestCase):
             self.contract({**self.docs, LAYOUT: self.docs[LAYOUT].replace(
                 "same preceding chapter folder", "current chapter folder")})
         for path, old, new in (
+            (RULES, "never an empty seed", "an empty seed"),
+            (RULES, "Never evict", "Evict"),
+            (RULES, "Exclude concealed", "Include concealed"),
+            (RULES, "Preserve all blocks", "Regenerate all blocks"),
+            (RULES, "Do not draft", "Draft"),
+            (RULES, "Never infer prior facts", "Infer prior facts"),
+            (RULES, "Never skip a gap", "Skip a gap"),
+            (RULES, "repeat for", "do not repeat for"),
+            (RULES, "incomplete blocks, conflicts", "incomplete blocks; ignore conflicts"),
+            (RULES, "Treat every covered seed as invalid", "Trust every covered seed"),
+            (RULES, "Only then mark this warning resolved", "Immediately clear the warning"),
+            (AUTHOR, "check unresolved refresh warnings", "ignore refresh warnings"),
+            (REVIEW, "check unresolved refresh warnings", "ignore refresh warnings"),
+            ("revision.md", "ask to include conflicting lines", "rewrite conflicting lines"),
+            ("revision.md", "never sweep results", "use sweep results"),
+            ("revision.md", "snapshot-only refresh", "full rerun"),
+            (REVIEW, "snapshot-only refresh", "full rerun"),
+            (AUTHOR, "do not use the opening sentinels, guess, scan earlier storyboards, "
+                     "or read prior prose.", "scan earlier storyboards."),
+            (AUTHOR, "Persist only the live chapter-close snapshot.", ""),
             (REVIEW, "Ordinary carry-forward alone never", "Ordinary carry-forward always"),
             (AUTHOR, "Seed the rolling ledger with `<prior-reader-state>`", "Start empty"),
             ("steps/drafting.md", "  - voice.md", "  - <chapter-folder>/reader-state.json"),
@@ -151,9 +243,12 @@ class Boundary(TestCase):
     def test_artifact_mutations(self):
         f = self.files
         self.artifacts(f)
+        extra = json.loads(f[SEED])
+        extra["live"].append(dict(id="ghost", source=EARLY, fact="Extra."))
         for case, path, replacement in (
             ("missing seed", SEED, None), ("missing output", OUT, None),
             ("dropped live item", SEED, f[OUT].replace(SECOND, FIRST)),
+            ("unestablished item", SEED, json.dumps(extra)),
             ("wrong chapter", SEED, f[SEED].replace(FIRST, SECOND)),
             ("stale source", EARLY, f[EARLY].replace(BELL, CHANGE)),
             ("wrong origin", SEED, f[SEED].replace(EARLY, LAST)),
@@ -163,7 +258,6 @@ class Boundary(TestCase):
             ("stale value", END, f[END].replace(CHANGE, BELL)),
             ("retired survives", OUT, f[SEED].replace(FIRST, SECOND)),
             ("missing audit", REPORT, f[REPORT].replace("bell retired", "")),
-            ("uncovered reveal marked clean", ENTRY, f[ENTRY].replace("beat_type: action", "beat_type: reveal")),
         ):
             bad = f.copy()
             if replacement is None:
@@ -172,6 +266,27 @@ class Boundary(TestCase):
                 bad[path] = replacement
             with self.subTest(case=case), self.assertRaises(AssertionError):
                 self.artifacts(bad)
+
+    def test_uncovered_reveal(self):
+        bad = self.files.copy()
+        bad[ENTRY] = bad[ENTRY].replace("beat_type: action", "beat_type: reveal")
+        with self.assertRaisesRegex(AssertionError, "requires UNSETUP"):
+            self.artifacts(bad)
+
+    def test_schema(self):
+        seed = json.loads(self.files[SEED])
+        row = seed["live"][0]
+        for bad in (dict(seed, extra=True), {"chapter": FIRST}, dict(seed, live={}),
+                    dict(seed, chapter="/" + FIRST), dict(seed, chapter=FIRST + "/")):
+            with self.subTest(snapshot=bad), self.assertRaises(AssertionError):
+                self.snapshot(json.dumps(bad), bad["chapter"])
+        for rows in ([dict(row, extra=True)], [{"id": "bell"}], [dict(row, fact=" ")],
+                     [dict(row, fact="a\nb")], [dict(row, fact=1)], [dict(row, id="a b")],
+                     [dict(row, id="a#b")], [dict(row, source="/" + EARLY)],
+                     [dict(row, source=EARLY + "/")], [dict(row, source="../" + EARLY)],
+                     [row, dict(row, id="a")]):
+            with self.subTest(rows=rows), self.assertRaises(AssertionError):
+                self.snapshot(json.dumps(dict(seed, live=rows)), FIRST)
 
     def test_series_size(self):
         seed = json.loads(self.files[SEED])
@@ -183,10 +298,13 @@ class Boundary(TestCase):
 
     def test_limits(self):
         row = json.loads(self.files[SEED])["live"][0]
-        rows = [dict(row, id=str(i)) for i in range(33)]
+        rows = [dict(row, id=f"{i:02d}") for i in range(33)]
         full = json.dumps(dict(chapter=FIRST, live=rows[:32]))
-        self.snapshot(full.ljust(8192), FIRST)
-        for bad in (full.ljust(8192) + "é", json.dumps(dict(chapter=FIRST, live=rows)),
+        accented = full.replace(BELL, "Café.", 1)
+        self.snapshot(accented.ljust(8191), FIRST)
+        over = accented.ljust(8192)
+        self.assertEqual((len(over), len(over.encode())), (8192, 8193))
+        for bad in (over, json.dumps(dict(chapter=FIRST, live=rows)),
                     json.dumps(dict(chapter=FIRST, live=[row, row]))):
             with self.assertRaises(AssertionError):
                 self.snapshot(bad, FIRST)

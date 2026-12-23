@@ -114,7 +114,23 @@ its omission as `INCOMPLETE`, and flag the new two-bell rule as `PREMATURE`
 if imported before that scene changes the rule. The changed rule replaces
 the original until the crossing service ends in scene 2. Expect an empty
 outgoing array then. A missing seed blocks production and makes the entry
-`UNVERIFIABLE` in review.
+`UNVERIFIABLE` in review, along with the outgoing snapshot on the final block.
+
+**Hand-edit regression:** Change chapter 1 scene 1's notice and takeaway
+to three bells, leaving the silent close and saved snapshot alone. Chapter 1
+Check 4 should report `INCONSISTENT (reader_state_in)` on block 001:
+`reader-state.json#bell` still says one bell. Refresh only the snapshot from
+the edited blocks. The changed seed now contradicts chapter 2's entry.
+Preserve both chapters' blocks and surface the entry and crossing beat for
+human correction to three tolls. Record this line in root `open-questions.md`:
+
+```text
+Reader-state refresh blocked: plot/book1/chapter02 onward — stale crossing entry
+```
+
+A fresh session must reject chapter 2's apparently valid empty snapshot as
+a seed. After correction replay again: the two-bell replacement and retirement
+still leave an empty output and unchanged close. Stop and resolve the warning.
 
 Compare the [expected full report](cases/boundary/plot/book1/chapter02/storyboards/storyboard-review.md)
 against all four checks. No `reveals.md` exists. Acting on the ordinary

@@ -7,6 +7,7 @@ inputs:
   - <chapter-folder>/storyboards-planning.md
   - <prior-scene-storyboards>
   - <prior-reader-state>
+  - open-questions.md
   - characters/<character-id>/knowledge/*.md
   - canon/**/*.md
 outputs:
@@ -33,6 +34,10 @@ preconditions:
     kind: source
     required: false
     review_sensitive: false
+  - path: open-questions.md
+    kind: source
+    required: false
+    review_sensitive: false
   - path: characters/<character-id>/knowledge/*.md
     kind: source
     required: true
@@ -52,6 +57,8 @@ See `agents/orchestrator.md` for the step workflow contract.
 Translates scene-level intent into ordered sets of beat-level plans that the drafting step can execute without opening any other project file. Each scene's ordered storyboard set is a self-contained unit of dramatic intent, prior-reader context, and structured guardrails — the bridge between scene-list planning and prose.
 
 ## Inputs
+
+- `open-questions.md` — check unresolved refresh warnings per `agents/reader-state.md` before generation (book and series only).
 
 - `<prior-reader-state>` — the preceding chapter's live snapshot for continuations, per `agents/project-layouts.md` and `agents/reader-state.md`.
 
@@ -81,6 +88,8 @@ Populate `reader_takeaway` for every block — what the reader must understand, 
 ### Deriving scene-entry context
 
 Follow the ordered pass and blocker rules in `agents/reader-state.md`. Seed the rolling ledger with `<prior-reader-state>` on continuations, then incorporate the immediate boundary below. Persist only the live chapter-close snapshot.
+
+For existing edited blocks, use the snapshot-only refresh in `agents/reader-state.md` outside this generation step to preserve the edits.
 
 For the opening scene of the entire work, put the schema's exact opening sentinels in the first block:
 

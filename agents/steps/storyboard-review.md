@@ -8,6 +8,7 @@ inputs:
   - <chapter-folder>/storyboards-planning.md
   - <prior-scene-storyboards>
   - <prior-reader-state>
+  - open-questions.md
   - <chapter-folder>/reader-state.json
   - reveals.md
 outputs:
@@ -37,6 +38,10 @@ preconditions:
     kind: source
     required: false
     review_sensitive: false
+  - path: open-questions.md
+    kind: source
+    required: false
+    review_sensitive: false
   - path: <chapter-folder>/reader-state.json
     kind: source
     required: false
@@ -56,6 +61,8 @@ See `agents/orchestrator.md` for the step workflow contract.
 Flag where a chapter's storyboard blocks under-serve the reader: takeaways the storyboard does not support, reveals with no prior setup, blocks that disclose a reveal before its concealment window, takeaways that contradict their own concealment, and scene-entry context that is missing, misplaced, inconsistent with the preceding plan, future-leaking, or too broad to guide an isolated drafter. The reveal checks reason **across chapters** against the story-level `reveals.md` ledger (`agents/reveals.md`). This step is read-only, report-only, and advisory: it produces a per-block report for a human to read. It runs after `storyboarding` and before `drafting`. It is purely diagnostic — it proposes no fixes and there is no paired fix step (a `storyboard_review_fix` is a future milestone); the human reads the report and revises the storyboards by hand.
 
 ## Inputs
+
+- `open-questions.md` — check unresolved refresh warnings per `agents/reader-state.md` before replay (book and series only).
 
 - `<prior-reader-state>` — the preceding chapter's live snapshot for continuations, per `agents/project-layouts.md` and `agents/reader-state.md`.
 - `<chapter-folder>/reader-state.json` — `book` and `series` only; check this output after replay, never seed from it.
@@ -100,8 +107,10 @@ If a block has any finding, record only the findings — not the passing checks:
 - MISSING (since_previous_scene): [scene] — first block has no `Since previous scene` section
 - MISPLACED (scene_entry): [scene] — scene-entry section appears outside the first block
 - INCONSISTENT (reader_state_in): [scene] — entry claim "[…]" conflicts with the preceding scene's reader-visible close at [scene/block]
+- INCONSISTENT (reader_state_in): [responsible block] — outgoing reader-state.json#[ID] says "[…]"; replay yields "[…]"
 - PREMATURE (reader_state_in): [scene] — entry claim "[…]" is first established in the current or a future block
 - UNVERIFIABLE (reader_state_in): [scene] — declared inputs do not establish claimed prior context "[…]"
+- UNVERIFIABLE (reader_state_in): [final block] — outgoing reader-state.json cannot be verified because [invalid seed or output defect]
 - INCOMPLETE (since_previous_scene): [scene] — relevant change or material non-change […] is omitted
 - OVERLOADED (scene_entry): [scene] — section copies irrelevant prior content or dictates recap prose rather than supplying compact context
 ```
@@ -190,6 +199,8 @@ If no ledger, snapshot, preceding scene, or boundary planning source was consult
 ## Outputs
 
 - `<chapter-folder>/storyboards/storyboard-review.md` — the advisory report. One dated header per run, one `### Block NNN` entry per storyboard block (`CLEAN` or findings, with ledger tags where applicable), a `### Summary` tally and `## Context consulted` audit as specified above. The human reads the report beside the storyboards and revises them by hand before `drafting`.
+
+After hand edits in a book or series, the human must complete the snapshot-only refresh in `agents/reader-state.md` before drafting or continuing the plan. Review itself never writes snapshots.
 
 ## Anti-Patterns
 

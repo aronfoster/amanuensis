@@ -14,6 +14,20 @@ The revision command is not a pipeline step. It has no `step_id`, appears in no 
 
 **Always edited in place, in both modes:** character files (`characters/`), canon files (`canon/`), the chapter's active storyboards (`<chapter-folder>/storyboards/`), and the **current-state entries** of the objective-continuity files (`continuity/`). These files carry current truth; they are not versioned, and the corrected fact has no other home.
 
+**Derived reader state (storyboarded book or series chapters only):** After
+applying storyboard or plan edits in step 6, check for conflicting scene-list,
+summary or storyboard-planning lines.
+Before refresh, ask to include conflicting lines outside the agreed scope.
+If declined, leave those lines intact and record the blocked refresh.
+Otherwise reconcile the authorized lines and perform the
+snapshot-only refresh in `agents/reader-state.md`.
+This includes affected successor snapshots and, as a narrow exception to
+the default scope below, maintaining the refresh warning in project-root
+`open-questions.md`. Use only the prescribed replay
+inputs, never sweep results as reader evidence. Keep any further storyboard
+corrections within the agreed scope. Report refreshed paths and any blocked
+stale range in step 8. Skip this for confirm-only requests.
+
 **The draft, by mode:**
 
 - **In-place (default):** edit `<latest-draft>` — the attempt manifest's active head — in place. No new file is minted, no manifest entry is added, and the `Active-head:` pointer does not move.
