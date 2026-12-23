@@ -6,9 +6,11 @@ inputs:
   - <chapter-folder>/summary.md
   - <chapter-folder>/storyboards-planning.md
   - <prior-scene-storyboards>
+  - <prior-reader-state>
   - characters/<character-id>/knowledge/*.md
   - canon/**/*.md
 outputs:
+  - <chapter-folder>/reader-state.json
   - <chapter-folder>/storyboards/<scene-id>-<beat-id>-storyboard.md
 preconditions:
   - path: <chapter-folder>/scene-list.md
@@ -24,6 +26,10 @@ preconditions:
     required: false
     review_sensitive: false
   - path: <prior-scene-storyboards>
+    kind: source
+    required: false
+    review_sensitive: false
+  - path: <prior-reader-state>
     kind: source
     required: false
     review_sensitive: false
@@ -46,6 +52,8 @@ See `agents/orchestrator.md` for the step workflow contract.
 Translates scene-level intent into ordered sets of beat-level plans that the drafting step can execute without opening any other project file. Each scene's ordered storyboard set is a self-contained unit of dramatic intent, prior-reader context, and structured guardrails — the bridge between scene-list planning and prose.
 
 ## Inputs
+
+- `<prior-reader-state>` — the preceding chapter's live snapshot for continuations, per `agents/project-layouts.md` and `agents/reader-state.md`.
 
 - `<chapter-folder>/scene-list.md` — scene list for the chapter.
 - `<chapter-folder>/summary.md` — chapter summary.
@@ -72,21 +80,21 @@ Populate `reader_takeaway` for every block — what the reader must understand, 
 
 ### Deriving scene-entry context
 
-Before writing scene blocks, maintain a compact, planning-only reader-state ledger while walking the scene list in canonical order. This is working state for the storyboarding run, not a new output artifact and not a transcript of prior scenes.
+Follow the ordered pass and blocker rules in `agents/reader-state.md`. Seed the rolling ledger with `<prior-reader-state>` on continuations, then incorporate the immediate boundary below. Persist only the live chapter-close snapshot.
 
 For the opening scene of the entire work, put the schema's exact opening sentinels in the first block:
 
 - `Reader state in`: `Opening scene — no prior reader state.`
 - `Since previous scene`: `Opening scene — no previous scene.`
 
-A chapter or planning-batch boundary is not an opening scene. For the first scene in a continuing work, seed the rolling state from `<prior-scene-storyboards>` — the immediately preceding planned scene's reader takeaways, reader-visible outcomes, final character states, and staging — together with the current summary, scene-list, and optional storyboard-planning boundary notes. Character knowledge and canon may constrain the current beats, but they do not prove what the reader already experienced and must not seed these fields unless the declared planned boundary sources establish the same reader-visible fact. If the declared boundary inputs do not establish enough prior-reader or transition context to make the scene independently draftable, record a blocker; do not use the opening sentinels, guess, scan earlier storyboards, or read prior prose.
+At a chapter boundary supplement `<prior-reader-state>` with `<prior-scene-storyboards>` — the immediately preceding planned scene's reader takeaways, reader-visible outcomes, final character states, and staging — together with the current summary, scene-list, and optional storyboard-planning boundary notes. Character knowledge and canon may constrain the current beats, but they do not prove what the reader already experienced. If the declared boundary inputs do not establish enough prior-reader or transition context to make the scene independently draftable, record a blocker; do not use the opening sentinels, guess, scan earlier storyboards, or read prior prose.
 
-For every later scene, derive the two first-block fields before writing that scene's beat-level details:
+For every non-opening scene, including the first of a continuing chapter, derive the two first-block fields before writing that scene's beat-level details:
 
 1. **Reader state in.** Select from the rolling ledger only the already-established reader knowledge or experience relevant to executing this scene. Include conditions whose continued existence should remain implicit rather than trigger a fresh establishing passage. Do not include information first revealed in the current or a future scene.
 2. **Since previous scene.** Compare the previous scene's close with the current scene's planned opening. Use the previous scene's reader takeaways, reader-visible beat outcomes, final character states, and established staging together with the current scene-list entry. Record relevant changes and any material non-change whose omission would invite repetition or drift. Do not include developments that occur during the current scene.
 3. Put both sections in the scene's first block (the lowest `beat_index`) and omit them from its later blocks. The fields describe the scene boundary once; they are available to the drafter alongside every other block in the scene.
-4. After all blocks for the scene are complete, advance the rolling ledger with the scene's reader takeaways and other reader-visible outcomes. Exclude concealed information and character-only knowledge. Supersede changed conditions rather than carrying both old and new values forward, retain still-relevant unchanged conditions, and prune facts irrelevant to subsequent execution before deriving the next scene.
+4. Advance the ledger only after the scene, applying the retention, replacement and retirement rules in `agents/reader-state.md`.
 
 The two fields are context, not prose requirements. Their presence does not add an item to `must_preserve`, and storyboarding must not turn them into recap or transition sentences.
 
@@ -123,6 +131,8 @@ This is a quality check on the storyboard set, not a constraint on the drafter. 
 **Word targets instead of pace signals.** The `pace` field — `compressed`, `measured`, or `expansive` — is the correct way to signal how much room the beat earns. Pace is a tempo instruction, not a count. Do not write target word counts into the beat description.
 
 ## Outputs
+
+- `<chapter-folder>/reader-state.json` — `book` and `series` only, including the opening chapter. Validate before publishing alongside the blocks.
 
 - `<chapter-folder>/storyboards/<scene-id>-<beat-id>-storyboard.md` — one file per storyboard block. Each file is YAML frontmatter (per `agents/storyboard-schema.md`) followed by markdown field sections and a beat description paragraph. The first block of each scene includes `Reader state in` and `Since previous scene`; later blocks omit those two sections. The file name encodes the scene id and beat id; resolve `<chapter-folder>` per `agents/project-layouts.md`.
 

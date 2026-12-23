@@ -92,12 +92,40 @@ This is a documented semantic **self-review**, not independent model validation.
 Independent review should repeat the walk-through and challenge any judgment
 with a concrete passage and proposition.
 
+## Cross-chapter planning regression
+
+Use the synthetic snapshot in [the shared rules](../../agents/reader-state.md).
+Chapter 1 scene 1 establishes both the bell promise and a locked gate. Scene 2
+concerns only the gate and ends with it open. Its entry and close omit the
+bell. Chapter 2 opens with a traveler relying on the signal at a different
+crossing. The first block must include:
+
+```markdown
+## Reader state in
+One bell promises safe passage.
+
+## Since previous scene
+Changed: location shifts from the gate to the crossing.
+```
+
+Check 4 should accept the promise, cite the seed and `bell` origin, flag
+its omission as `INCOMPLETE`, and flag the new two-bell rule as `PREMATURE`
+if imported before that scene changes the rule. The changed rule replaces
+the original until the crossing service ends in scene 2. Expect an empty
+outgoing array then. A missing seed blocks production and makes the entry
+`UNVERIFIABLE` in review.
+
+`check-boundary.py` models these state transitions with supplied relevance
+decisions, exercises a thousand silent book boundaries and checks the actual
+step declarations. It does not invoke a model or test semantic selection.
+
 ## Mechanical validation
 
 From the repository root:
 
 ```sh
 python3 examples/prior-reader-context/check-fixtures.py
+python3 examples/prior-reader-context/check-boundary.py
 sh scripts/check-pipeline-state.sh templates/pipeline-state.md agents/steps
 git diff --check
 ```

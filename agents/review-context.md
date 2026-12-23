@@ -166,6 +166,7 @@ The relational review scales by tiering context to project type, never by readin
 - **`series`** → maintained state + targeted retrieval, **never a full-corpus reread**.
 
 New relational inputs are **`required: false` and project-type-aware**: `<prior-scene-storyboards>`,
+`<prior-reader-state>` and the current snapshot under review (`storyboard_review` only, per `agents/reader-state.md`),
 `continuity/`, and `reveals.md` exist meaningfully only for `book` / `series`, so a `short_story` must
 not block on their absence (`NOTES.md:103-107`). The prior-scene placeholder resolves only the single
 scene immediately before the current chapter, never a prior-storyboard scan. This project-type-aware,
