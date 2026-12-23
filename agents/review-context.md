@@ -63,7 +63,8 @@ fetches only what those names require.
   recollection **names its referent** — the earlier event, line, or scene it recalls. A continuity
   claim **names its fact-class and subject** — a chronology anchor for a named day, a possession for a
   named holder, a role at a named post, a location for a named party. A reveal or a
-  takeaway-depends-on-prior-understanding beat names the reveal it builds toward. A scene's
+  reveal-dependent takeaway names the reveal it builds toward. Ordinary prior
+  experience belongs to scene-entry validation. A scene's
   `Reader state in` names the reader context already established, while `Since previous scene`
   names the boundary delta. That naming is exactly what tells the review which referent to fetch.
 - **Targeted retrieval.** Having named the referents, the review obtains **only** the maintained-state

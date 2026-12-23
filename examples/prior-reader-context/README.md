@@ -94,7 +94,8 @@ with a concrete passage and proposition.
 
 ## Cross-chapter planning regression
 
-Use the synthetic snapshot in [the shared rules](../../agents/reader-state.md).
+Use the [synthetic two-chapter plans and blocks](cases/boundary/plot/book1)
+with [the shared rules](../../agents/reader-state.md).
 Chapter 1 scene 1 establishes both the bell promise and a locked gate. Scene 2
 concerns only the gate and ends with it open. Its entry and close omit the
 bell. Chapter 2 opens with a traveler relying on the signal at a different
@@ -115,9 +116,21 @@ the original until the crossing service ends in scene 2. Expect an empty
 outgoing array then. A missing seed blocks production and makes the entry
 `UNVERIFIABLE` in review.
 
-`check-boundary.py` models these state transitions with supplied relevance
-decisions, exercises a thousand silent book boundaries and checks the actual
-step declarations. It does not invoke a model or test semantic selection.
+Compare the [expected full report](cases/boundary/plot/book1/chapter02/storyboards/storyboard-review.md)
+against all four checks. No `reveals.md` exists. Acting on the ordinary
+public signal needs Check 4 context; it does not disclose a secret. Changing
+the first beat to `reveal` with no setup must instead yield `UNSETUP` under
+Check 2 even with a valid seed. A stale replacement at scene02 is
+`INCONSISTENT`, as is retaining the retired signal in chapter02's output.
+
+`check-boundary.py` checks workflow text, declarations, predecessor resolution,
+the source → seed → entry relationship, replacement, retirement, report and
+audit. It mutates copies in memory, including removing workflow bodies and
+changing the predecessor to the current chapter. The test harness checks
+both chapters for specimen integrity; the actual second-chapter pass must
+never open the early block. The size test serializes the same survivor for
+1,000 book IDs. These are static checks; semantic selection and the expected
+findings above require the walk-through.
 
 ## Mechanical validation
 
