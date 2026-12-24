@@ -102,7 +102,7 @@ For existing edited blocks, use the snapshot-only refresh in `agents/reader-stat
 
 If storyboard blocks already exist, assume they may contain hand edits. Require explicit author approval to replace them, including any edits. A rerun request alone is insufficient. If the author already approved this replacement, do not ask again.
 
-For `book` and `series`, follow the first-blocked-chapter exception in `agents/reader-state.md` before regeneration. Never use existing outputs as generation inputs. After validation, secure the warning before replacing outputs.
+For `book` and `series`, follow the first-blocked-chapter exception in `agents/reader-state.md` before generating a blocked chapter. Never use existing outputs as generation inputs. After validation, secure the warning before replacing outputs.
 
 For these projects, after publication the coordinator must apply step 3 of the snapshot-only refresh in `agents/reader-state.md`, including on reruns. Always replay the first storyboarded successor, even if the boundary looks unchanged. Advance the warning and verify the published seed is valid and uncovered before successor replay. On failure, keep the completed chapter and preserve warning coverage per step 3. Report the blocker. Record completion only after refresh finishes or the downstream blocker is recorded.
 

@@ -113,7 +113,10 @@ Check 4 should accept the promise, cite the seed and `bell` origin, flag
 its omission as `INCOMPLETE`, and flag the new two-bell rule as `PREMATURE`
 if imported before that scene changes the rule. The changed rule replaces
 the original until the crossing service ends in scene 2. Expect an empty
-outgoing array then. A missing seed blocks production and makes the entry
+outgoing array then, because the plan also ends the closure's consequences:
+Kit's road home does not cross again. If a later scene needed the closure,
+`bell` would stay live with that value and scene 2 as its source. A missing
+seed blocks production and makes the entry
 `UNVERIFIABLE` in review, along with the outgoing snapshot on the final block.
 
 **Hand-edit regression:** Change chapter 1 scene 1's notice and takeaway
@@ -184,6 +187,49 @@ with no entry claim to contradict. Repeat as the true opening with valid
 sentinels: same finding. Establish the public rule visibly in an earlier
 beat of that scene and the dependency passes. A missing seed instead
 requires `UNVERIFIABLE`; the reveal control above remains Check 2's job.
+
+### Recorded boundary walk-through — 2026-12-24
+
+The change author traced the rules by hand through the checked-in plans and
+blocks, then through the edits described below. No workflow step was
+dispatched, and the expected results were known in advance. This is a
+semantic **self-review**, not independent validation.
+
+Baseline, following the ordered pass:
+
+| Scene | Live before | Entry selects | Change after the scene | Live after |
+| --- | --- | --- | --- | --- |
+| ch1 scene01 | nothing (true opening) | opening sentinels | bell rule and locked gate established | `bell` (one), gate |
+| ch1 scene02 | `bell` (one), gate | gate; bell is unrelated and omitted | gate opened, no later consequence | `bell` (one) |
+| ch2 scene01 | `bell` (one), from the seed | `bell`; Kit acts on it | notice changes to two bells | `bell` (two) |
+| ch2 scene02 | `bell` (two) | `bell`; the beat removes that notice | service ends, Kit never crosses again | nothing |
+
+Both closes match the saved snapshots. The two chapter 2 blocks pass all four
+checks: the one-toll crossing relies on the seed, the two-bell rule is new in
+its own beat, and the road home is on the page for the final takeaway.
+
+| Variant | Deciding step | Result |
+| --- | --- | --- |
+| Closure still matters: Kit must cross back, a new ch2 scene03 never mentions the closure, and chapter 3 opens with an unexplained detour | Step 3 keeps a still-material result, so `bell` becomes “The crossing service has ended permanently.” from ch2 scene02 and stays live through scene03 | The saved empty array is `INCONSISTENT (reader_state_in)` on ch2 block 002. As a seed it leaves nothing to support the detour: `INCOMPLETE` in chapter 3. With `bell` saved and named in chapter 3's entry, both pass |
+| Rule never established (edits above) | The ch1 close and valid empty seed say nothing about bells; the chapter summary is intent, not evidence | `INCOMPLETE (reader_state_in)` on the crossing beat, no ID. Block 002 stays clean because block 001 shows the two-bell rule |
+| Three-bell hand edit | Replay of ch1 gives three bells; the ch2 entry still says one | Refresh saves ch1, moves the warning to ch2 and stops there. Both chapters' blocks are untouched. After the author corrects the entry and toll, ch2 again closes empty and the warning is resolved |
+| Insert a chapter before a storyboarded one, then `revise` its scene list before it has blocks | It has a storyboarded successor, so the warning is saved before the edit | Replay stops at the inserted chapter for missing blocks. The warning covers it onward, so the human defers drafting the successor from the old plan. Storyboarding the inserted chapter needs a valid predecessor but no replacement approval, because it has no blocks |
+| 32 live lamps in the seed, scene01 adds a 33rd | None is resolved, so the recheck still leaves 33 | Nothing is published; the human gets the list |
+
+For the last variant, the author's choices replay as follows. Bricking up
+stair 5 on the page retires `lamp05`: 32 items. Moving the new lamp to the next
+chapter: 32. A beat in which stairs 5 and 6 visibly become one safe stair
+updates `lamp05` and retires `lamp06`: 32. Dropping an unmentioned lamp, or
+merging two without such a beat, fails: Check 4 replays 33 live items and
+reports the mismatch as `INCONSISTENT (reader_state_in)`.
+
+Scene03 matters in the first variant. Without it, scene02 is the preceding
+close and states the closure itself, so chapter 3 gets the same result with
+either file. An independent review corrected this row.
+
+The first variant also exposed a gap in the earlier specimen: its plan ended the
+service but never said that the closure stopped mattering, so step 3 did not
+support the empty array. The scene list and final block now say so.
 
 `check-boundary.py` checks workflow text, declarations, predecessor resolution,
 the source → seed → entry relationship, replacement, retirement, report and

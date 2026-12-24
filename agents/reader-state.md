@@ -74,9 +74,23 @@ validated. Review records `UNVERIFIABLE (reader_state_in)` for an invalid
 seed on the first block **and** for the outgoing snapshot on the final block:
 survivors cannot be verified. A missing, malformed, wrong-chapter or over-budget
 output alone gets that finding on the final block only, as does a blocked
-output with a valid seed. Compact wording for
-byte overflow; resolve excess item count with the human. Never truncate or
-search backward. For migration supply a human-verified predecessor snapshot.
+output with a valid seed. Never truncate or search backward. For migration
+supply a human-verified predecessor snapshot.
+
+**Over the limits.** Both limits are fixed. For byte overflow compact
+wording. If more than 32 items remain live at chapter close, recheck each
+against step 3. If the count still exceeds 32, stop and list the live items
+for the human, who chooses the plan change:
+
+- visibly resolve or end a thread;
+- establish a new thread in a later chapter; or
+- add a reader-visible beat establishing one condition that preserves every
+  live consequence of several items. At that block, update the first
+  inherited ID in ASCII order (any one ID if none is inherited) and retire
+  the others.
+
+Then rerun or replay under the usual approval and refresh rules. Never merge
+or drop items just to fit: without a plan change, replay restores them.
 
 ## Snapshot-only refresh after edits
 
@@ -118,9 +132,10 @@ The human must check the same warnings before invoking drafting.
 
 **First-blocked-chapter exception.** Default to correcting and replaying
 existing blocks. Only at the first blocked chapter may `storyboarding`
-regenerate, and only with explicit author approval to replace existing
-blocks including hand edits, plus a valid predecessor outside the blocked
-range or the true opening. A rerun request alone is insufficient.
+run, and only with a valid predecessor outside the blocked range or the
+true opening. If the chapter already has any blocks, replacing them also
+requires explicit author approval, including any hand edits; a rerun request
+alone is insufficient. With no blocks, no replacement approval is needed.
 Keep the warning through validation and publication. Never regenerate later
 chapters in the range. If interrupted, resume at the earliest uncertain
 chapter; without the pre-change boundary treat comparison as unavailable,

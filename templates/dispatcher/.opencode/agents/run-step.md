@@ -48,6 +48,15 @@ Recovery is the human's job: edit `pipeline-state.md`, restore the missing step 
 
 If the step body cannot complete its work, it is responsible for appending a question to project-root `open-questions.md` and exiting without recording completion in `pipeline-state.md`. The dispatcher does not need to do anything special — since you never record completion yourself, an early exit from the step body naturally leaves `pipeline-state.md` untouched; a later `run-step` invocation for the same step_id re-runs the step.
 
+## Human reminders (books and series)
+
+When a `scene_generation`, `storyboarding` or `storyboard_review` run ends, including a blocked one, repeat these to the human:
+
+- Before drafting, check `open-questions.md` for unresolved `Reader-state refresh blocked:` lines. Do not draft a chapter they cover.
+- If the chapter or a later one already has storyboards, then after hand-editing its plans or storyboards, ask an agent: "Run the snapshot-only refresh in `amanuensis/agents/reader-state.md` for <chapter-folder>." Finish it before drafting or planning further.
+
+These checks belong to the human. They are not preconditions, and they add no inputs to `drafting`.
+
 ---
 
 Full contract: `amanuensis/agents/orchestrator.md`.

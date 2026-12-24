@@ -14,7 +14,7 @@ The revision command is not a pipeline step. It has no `step_id`, appears in no 
 
 **Always edited in place, in both modes:** character files (`characters/`), canon files (`canon/`), the chapter's active storyboards (`<chapter-folder>/storyboards/`), and the **current-state entries** of the objective-continuity files (`continuity/`). These files carry current truth; they are not versioned, and the corrected fact has no other home.
 
-**Derived reader state (storyboarded book or series chapters only):** In step 3 or 6,
+**Derived reader state (book or series chapters with storyboards or storyboarded successors):** In step 3 or 6,
 save the refresh warning before the first storyboard or plan edit per
 `agents/reader-state.md`. If saving fails, stop before editing.
 After applying the edits, check for conflicting scene-list,

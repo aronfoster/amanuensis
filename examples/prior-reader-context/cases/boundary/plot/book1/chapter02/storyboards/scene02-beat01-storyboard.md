@@ -28,6 +28,7 @@ None.
 
 ## Reader takeaway
 The crossing service ends permanently.
+Kit's road home does not cross again.
 
 ## Canon active
 No further crossings.
@@ -39,4 +40,5 @@ Make closure final.
 Retire the signal.
 
 ## Beat
-Kit watches the operator remove the revised notice and dismantle the service for good.
+Kit watches the operator remove the revised notice and dismantle the service
+for good, then takes the road home from this bank.

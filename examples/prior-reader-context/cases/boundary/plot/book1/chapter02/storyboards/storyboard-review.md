@@ -25,5 +25,5 @@ The public signal is ordinary prior experience. Neither action beat depends on a
 - plot/book1/chapter02/summary.md and plot/book1/chapter02/scene-list.md (crossing intent)
 - plot/book1/chapter01/reader-state.json#bell (scene01 entry; origin label plot/book1/chapter01/storyboards/scene01-beat01-storyboard.md, not retrieved)
 - plot/book1/chapter02/storyboards/scene01-beat01-storyboard.md (bell replaced: two tolls required; scene02 entry and previous close)
-- plot/book1/chapter02/storyboards/scene02-beat01-storyboard.md (bell retired: service ends permanently)
+- plot/book1/chapter02/storyboards/scene02-beat01-storyboard.md (bell retired: service ends permanently and Kit never needs to cross again)
 - plot/book1/chapter02/reader-state.json (output only; no survivors)

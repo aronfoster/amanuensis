@@ -19,6 +19,9 @@ CHANGE = "Two bells now required."
 AUTHOR, REVIEW = "steps/storyboarding.md", "steps/storyboard-review.md"
 SCENES = "steps/scene-generation.md"
 LAYOUT, RULES = "project-layouts.md", "reader-state.md"
+COMMANDS = tuple(f"../templates/dispatcher/{host}/{name}.md"
+                 for host in (".claude/commands", ".opencode/agents")
+                 for name in ("run-step", "next-step"))
 
 
 def field(block, heading):
@@ -28,7 +31,8 @@ def field(block, heading):
 class Boundary(TestCase):
     def setUp(self):
         self.docs = {p: (AGENTS / p).read_text() for p in
-                     (AUTHOR, REVIEW, LAYOUT, RULES, "revision.md", "steps/drafting.md", SCENES)}
+                     (AUTHOR, REVIEW, LAYOUT, RULES, "revision.md", "steps/drafting.md", SCENES,
+                      "orchestrator.md", *COMMANDS)}
         self.files = {p.relative_to(CASE).as_posix(): p.read_text()
                       for p in CASE.rglob("*") if p.is_file()}
 
@@ -48,6 +52,10 @@ class Boundary(TestCase):
                        "wrong-chapter or over-budget state is never an empty seed",
                        "Exclude concealed, character-only and purely local detail",
                        "Never evict by age, immediate relevance or capacity",
+                       "Both limits are fixed", "stop and list the live items for the human, "
+                       "who chooses the plan change",
+                       "preserves every live consequence of several items",
+                       "Never merge or drop items just to fit",
                        "Storyboarding blocks", "UNVERIFIABLE (reader_state_in)",
                        "seed on the first block **and** for the outgoing snapshot on the final block",
                        "unestablished extra item, wrong ID or source, stale or incorrect `fact`",
@@ -64,12 +72,13 @@ class Boundary(TestCase):
                        "If it cannot be saved, do not publish",
                        "Before using a snapshot, `storyboarding`, Check 4 and refresh must check "
                        "only unresolved lines with this prefix",
-                       "A rerun request alone is insufficient",
+                       "a rerun request alone is insufficient",
                        "Within the range, block storyboarding",
-                       "Only at the first blocked chapter may `storyboarding` regenerate, "
-                       "and only with explicit author approval to replace existing blocks "
-                       "including hand edits, plus a valid predecessor outside the blocked "
-                       "range or the true opening",
+                       "Only at the first blocked chapter may `storyboarding` run, and only "
+                       "with a valid predecessor outside the blocked range or the true opening",
+                       "If the chapter already has any blocks, replacing them also requires "
+                       "explicit author approval, including any hand edits",
+                       "With no blocks, no replacement approval is needed",
                        "Keep the warning through validation and publication",
                        "Never regenerate later chapters in the range",
                        "without the pre-change boundary treat comparison as unavailable",
@@ -92,6 +101,7 @@ class Boundary(TestCase):
         revision = " ".join(docs["revision.md"].split())
         self.assertIn("save the refresh warning before the first storyboard or plan edit", revision)
         self.assertIn("secure the applicable refresh warning before editing it", revision)
+        self.assertIn("(book or series chapters with storyboards or storyboarded successors)", revision)
         self.assertIn("Always replay the first storyboarded successor of each revised chapter", revision)
         self.assertIn("If saving fails, stop before editing", revision)
         self.assertIn("ask to include conflicting lines outside the agreed scope", revision)
@@ -165,6 +175,15 @@ class Boundary(TestCase):
         self.assertEqual(inputs("steps/drafting.md"),
                          ["  - <chapter-folder>/storyboards/*-storyboard.md", "  - voice.md"])
         self.assertNotIn("reader-state.json", docs["steps/drafting.md"])
+        reminders = [docs[p].partition("## Human reminders (books and series)\n")[2] for p in COMMANDS]
+        self.assertEqual([text.split("\n---\n")[0] for text in reminders],
+                         [reminders[0].split("\n---\n")[0]] * len(COMMANDS))
+        condition = "If the chapter or a later one already has storyboards, then after hand-editing"
+        self.assertIn(condition, docs["orchestrator.md"])
+        for phrase in (condition, "`Reader-state refresh blocked:`", "Do not draft a chapter they cover",
+                       "Run the snapshot-only refresh in `amanuensis/agents/reader-state.md`",
+                       "add no inputs to `drafting`"):
+            self.assertIn(phrase, reminders[0])
 
     def snapshot(self, data, chapter):
         def path(value):
@@ -235,6 +254,8 @@ class Boundary(TestCase):
         self.assertIn(CHANGE, field(files[ENTRY], "Reader takeaway").splitlines())
         self.assertEqual(field(files[END], "Reader state in"), CHANGE)
         self.assertIn("ends permanently", field(files[END], "Reader takeaway"))
+        self.assertIn("does not cross again", field(files[END], "Reader takeaway"),
+                      "closure still matters: keep bell with its updated value")
         self.assertIn(OUT, files)
         self.assertEqual(self.snapshot(files[OUT], SECOND), [], "retired rule survived")
         report, _, audit = files[REPORT].partition("## Context consulted")
@@ -338,6 +359,12 @@ class Boundary(TestCase):
         for path, old, new in (
             (RULES, "never an empty seed", "an empty seed"),
             (RULES, "Never evict", "Evict"),
+            (COMMANDS[0], "Do not draft", "Draft"),
+            ("orchestrator.md", "If the chapter or a later one already has storyboards, then after", "After"),
+            (COMMANDS[3], "## Human reminders", "## Notes"),
+            (RULES, "Both limits are fixed", "Raise either limit as needed"),
+            (RULES, "who chooses the plan change", "then drop the oldest"),
+            (RULES, "Never merge", "Merge"),
             (RULES, "Exclude concealed", "Include concealed"),
             (RULES, "Preserve all blocks", "Regenerate all blocks"),
             (RULES, "Do not draft", "Draft"),
@@ -356,9 +383,10 @@ class Boundary(TestCase):
             (SCENES, "complete once refresh finishes", "complete before refresh finishes"),
             (RULES, "be saved, do not publish", "be saved, publish anyway"),
             (RULES, "refresh must check", "refresh may ignore"),
-            (RULES, "A rerun request alone is insufficient", "A rerun request is approval"),
+            (RULES, "If the chapter already has any blocks", "In every case"),
             ("revision.md", "warning before the first", "warning after the first"),
             ("revision.md", "stop before editing", "continue editing"),
+            ("revision.md", "with storyboards or storyboarded successors", "with storyboards"),
             (AUTHOR, "preserve warning coverage", "clear warning coverage"),
             (AUTHOR, "before successor replay", "after successor replay"),
             (RULES, "comparison is unavailable throughout", "comparison is valid throughout"),
@@ -378,7 +406,7 @@ class Boundary(TestCase):
             (SCENES, "then replay from step 1", "then stop"),
             (RULES, "block storyboarding", "allow storyboarding"),
             (RULES, "Only at the first blocked chapter", "Anywhere"),
-            (RULES, "only with explicit author approval", "without approval"),
+            (RULES, "requires explicit author approval", "needs no approval"),
             (RULES, "valid predecessor outside", "predecessor inside"),
             (RULES, "Never regenerate later", "Regenerate later"),
             (RULES, "Keep the warning through", "Clear the warning before"),
@@ -414,6 +442,8 @@ class Boundary(TestCase):
             ("omitted", ENTRY, f[ENTRY].replace(BELL, "")),
             ("premature", ENTRY, f[ENTRY].replace(BELL, CHANGE)),
             ("stale value", END, f[END].replace(CHANGE, BELL)),
+            ("closure still matters", END, f[END].replace(
+                "does not cross again", "needs another crossing")),
             ("retired survives", OUT, f[SEED].replace(FIRST, SECOND)),
             ("missing audit", REPORT, f[REPORT].replace("bell retired", "")),
         ):
