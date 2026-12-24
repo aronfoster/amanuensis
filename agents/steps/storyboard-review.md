@@ -67,7 +67,7 @@ Flag where a chapter's storyboard blocks under-serve the reader: takeaways the s
 - `<prior-reader-state>` — the preceding chapter's live snapshot for continuations, per `agents/project-layouts.md` and `agents/reader-state.md`.
 - `<chapter-folder>/reader-state.json` — `book` and `series` only; check this output after replay, never seed from it.
 
-- `<chapter-folder>/storyboards/*-storyboard.md` — all storyboard blocks for the chapter. The block fields drive the four checks below: `reader_takeaway`, the `beat` description, `must_preserve`, `canon_active`, character-state fields, and `concealment_from_reader` drive Checks 1–3; the first block's `Reader state in` and `Since previous scene`, together with the preceding scene's blocks, drive Check 4.
+- `<chapter-folder>/storyboards/*-storyboard.md` — all storyboard blocks for the chapter. The block fields drive the four checks below: `reader_takeaway`, the `beat` description, `must_preserve`, `canon_active`, character-state fields, and `concealment_from_reader` drive Checks 1–3; Check 4 uses every beat and takeaway, the first block's `Reader state in` and `Since previous scene`, the live set and the preceding scene's blocks.
 - `<chapter-folder>/scene-list.md` — read for canonical scene/beat ordering, scene-level reveal intent, and scene-boundary intent.
 - `<chapter-folder>/summary.md` — the declared chapter-level planning source used to assess the first planned scene's entry context when the work began earlier.
 - `<chapter-folder>/storyboards-planning.md` — optional planning notes used for the same first-scene boundary check when present.
@@ -104,13 +104,14 @@ If a block has any finding, record only the findings — not the passing checks:
 - CONTRADICTION (reader_takeaway vs concealment_from_reader): [beat] — takeaway "[…]" requires naming what concealment forbids "[…]"
 - MISSING (reader_state_in): [scene] — first block has no `Reader state in` section
 - INCOMPLETE (reader_state_in): [scene] — omitted relevant live item [ID] from [source block]
+- INCOMPLETE (reader_state_in): [beat] — assumes prior reader knowledge of "[…]" without earlier establishment
 - MISSING (since_previous_scene): [scene] — first block has no `Since previous scene` section
 - MISPLACED (scene_entry): [scene] — scene-entry section appears outside the first block
-- INCONSISTENT (reader_state_in): [scene] — entry claim "[…]" conflicts with the preceding scene's reader-visible close at [scene/block]
+- INCONSISTENT (reader_state_in): [scene] — entry claim "[…]" conflicts with [live fact at reader-state.json#[ID] or preceding scene's reader-visible close at [scene/block]]
 - INCONSISTENT (reader_state_in): [responsible block] — outgoing reader-state.json#[ID] says "[…]"; replay yields "[…]"
 - PREMATURE (reader_state_in): [scene] — entry claim "[…]" is first established in the current or a future block
 - UNVERIFIABLE (reader_state_in): [scene] — declared inputs do not establish claimed prior context "[…]"
-- UNVERIFIABLE (reader_state_in): [final block] — outgoing reader-state.json cannot be verified because [invalid seed or output defect]
+- UNVERIFIABLE (reader_state_in): [final block] — outgoing reader-state.json cannot be verified because [invalid seed, output defect or unresolved refresh warning]
 - INCOMPLETE (since_previous_scene): [scene] — relevant change or material non-change […] is omitted
 - OVERLOADED (scene_entry): [scene] — section copies irrelevant prior content or dictates recap prose rather than supplying compact context
 ```
@@ -151,6 +152,8 @@ For each block, confirm its `reader_takeaway` does not require the reader to gra
 
 Replay `agents/reader-state.md` in order, including its snapshot validation, failure and `## Context consulted` rules. Use the same boundary inputs as `storyboarding`: chapter summary, scene list, optional storyboard-planning notes and, on continuations, `<prior-scene-storyboards>` and `<prior-reader-state>`. Advance from the current chapter's ordered blocks only after checking each entry.
 
+**Ordinary prerequisites.** For every block, including the true opening and later beats within a scene, check what its beat or takeaway assumes the reader already knows, even if the entry is silent. Look for reader-visible establishment in the live set, preceding close or earlier current-chapter blocks (including earlier beats in this scene). The entry itself is not evidence. With valid context but no establishment, record `INCOMPLETE (reader_state_in)` on the dependent beat without an item ID. Cite the inputs checked or the true opening if there is no predecessor. If necessary context is unavailable, use `UNVERIFIABLE`. Exclude information introduced by the beat itself. Reveal setup stays with Check 2.
+
 Review scene-entry context by scene, while emitting any finding on the specific block that carries or should carry the field:
 
 1. **Placement and cardinality.** The lowest-`beat_index` block must contain exactly one of each scene-entry section, and neither may appear in a later block. Identify a section by its normalized Markdown heading text, regardless of heading depth; the canonical producer emits `##`, while legacy fixtures may use `#`. Record `MISSING (reader_state_in)`, `MISSING (since_previous_scene)`, or `MISPLACED` as applicable. The exact opening sentinels are valid only for the opening scene of the entire work; using them at a chapter or planning-batch boundary is `INCONSISTENT`.
@@ -158,7 +161,7 @@ Review scene-entry context by scene, while emitting any finding on the specific 
 3. **Cross-scene delta.** Compare `Since previous scene` with the preceding scene's close and the current scene's planned opening: final character states, elapsed time, location, environment or staging, roles, relationships, dangers, objectives, and emotional carryover where relevant. Record `INCONSISTENT` for a wrong delta and `INCOMPLETE` when omission of a relevant change or material non-change would invite a fresh establishing treatment or continuity drift. Do not admit developments that occur during the current scene.
 4. **Context discipline.** Both fields must be compact specifications, not prior-scene summaries, prose samples, or instructions to repeat the listed content. Record `OVERLOADED` when a field copies irrelevant prior material or converts context into recap requirements.
 
-If the boundary sources do not establish the prior-scene delta, record `UNVERIFIABLE`. For the work's true opening entry, validate the exact sentinels and perform only the placement/cardinality and context-discipline checks.
+If the boundary sources do not establish the prior-scene delta, record `UNVERIFIABLE`. At the true opening, validate the exact sentinels and skip entry checks 2 and 3. The ordinary prerequisite check still applies.
 
 Do not flag every carried-forward fact or unchanged condition. The defect is an incorrect, missing, future-leaking, or unusably broad entry briefing — not the mere existence of cross-scene context.
 

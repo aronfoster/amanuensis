@@ -59,7 +59,9 @@ blocks or follow a chain.
    current snapshot **as output under review only**, never as input to
    an entry. In `## Context consulted` name seed and output paths, IDs and
    origins used for each entry, and IDs replaced or retired with the
-   responsible block and reason. With a valid seed and well-formed output,
+   responsible block and reason. Match new items by source and fact; compare
+   IDs only for items inherited from the seed, including updated values.
+   With a valid seed and well-formed output outside a blocked range,
    flag any replay mismatch (dropped live item, surviving retired item,
    unestablished extra item, wrong ID or source, stale or incorrect `fact`)
    as `INCONSISTENT (reader_state_in)` on the responsible block (default:
@@ -71,29 +73,58 @@ publishing any outputs if the seed is invalid or the new output cannot be
 validated. Review records `UNVERIFIABLE (reader_state_in)` for an invalid
 seed on the first block **and** for the outgoing snapshot on the final block:
 survivors cannot be verified. A missing, malformed, wrong-chapter or over-budget
-output alone gets that finding on the final block only. Compact wording for
+output alone gets that finding on the final block only, as does a blocked
+output with a valid seed. Compact wording for
 byte overflow; resolve excess item count with the human. Never truncate or
 search backward. For migration supply a human-verified predecessor snapshot.
 
 ## Snapshot-only refresh after edits
 
-After a hand edit or `revise` changes a storyboarded `book` or `series`
-chapter's plan, treat its snapshot and downstream snapshots as stale
-until refreshed or cleared by an unchanged boundary below.
+For a `book` or `series` chapter with storyboards or storyboarded successors,
+start at step 1 after a plan edit (by hand or `revise`) or `scene_generation`
+rerun. After `storyboarding` publishes a validated replacement,
+start at step 3. Treat affected snapshots as stale until refreshed or
+cleared by an unchanged boundary below.
 Do not draft from affected entries or use stale snapshots as seeds. There
 is no automatic detection of edits to distant source blocks.
 
-**Blocked refreshes.** On any blocker, preserve the edits and record one line
+**Comparison.** Always replay the first storyboarded successor of each
+directly edited or rerun chapter, even without a warning and even
+if both files appear unchanged: they may already contain unrecorded edits.
+Only a successor replayed in this pass and not itself directly edited
+may stop propagation on equality. Use only a trustworthy pre-change snapshot and final close
+that the successor was last checked against. For any chapter already covered
+by a warning when this pass began, comparison is unavailable throughout
+the pass, including on re-edit, replay, regeneration or restart after
+interruption. Matching on-disk files cannot establish an unchanged boundary.
+A warning newly created in this uninterrupted pass does not by itself
+invalidate an untouched baseline. Compare one chapter at a time.
+
+**Blocked refreshes.** Before publishing a change or rerun in a storyboarded chapter
+or one with storyboarded successors, create or retain the warning below
+at the earliest affected chapter (reason: refresh pending). If it cannot
+be saved, do not publish. On any blocker, preserve the edits and keep one line
 `Reader-state refresh blocked: <chapter-folder> onward — <reason>` in
 project-root `open-questions.md`, starting at the first unrefreshed chapter.
-Include any later independent edits still pending in the reason.
+Include any later independent edits still pending in the reason. If moving
+the start earlier, retain the former start as independently pending.
 Before using a snapshot, `storyboarding`, Check 4 and refresh must check
 only unresolved lines with this prefix (if the file exists). This is a
 status check, never reader evidence. Treat every covered seed as invalid,
-even when its JSON looks valid. Within the range, block generation and
+even when its JSON looks valid. Within the range, block storyboarding and
 flag the outgoing snapshot `UNVERIFIABLE` on the final block in review.
 Identify any applicable warning in `## Context consulted`.
 The human must check the same warnings before invoking drafting.
+
+**First-blocked-chapter exception.** Default to correcting and replaying
+existing blocks. Only at the first blocked chapter may `storyboarding`
+regenerate, and only with explicit author approval to replace existing
+blocks including hand edits, plus a valid predecessor outside the blocked
+range or the true opening. A rerun request alone is insufficient.
+Keep the warning through validation and publication. Never regenerate later
+chapters in the range. If interrupted, resume at the earliest uncertain
+chapter; without the pre-change boundary treat comparison as unavailable,
+even if the current files match replay.
 
 1. Start at the earliest change. Replay the ordered pass with the same
    boundary and planning inputs and the **existing edited blocks** in order.
@@ -105,13 +136,24 @@ The human must check the same warnings before invoking drafting.
 2. Write only `<chapter-folder>/reader-state.json` after validation, apart
    from maintaining the blocker above. Never touch `pipeline-state.md`.
    Resume at the first blocked chapter with a valid predecessor (or true
-   opening). Advance the warning as each chapter clears so its refreshed
-   output can seed the next. Preserve unrelated questions.
-3. If either the outgoing snapshot or the final scene's boundary close
+   opening). Preserve unrelated questions and independently pending changes.
+3. **After every validated publication**, including `storyboarding` reruns
+   and authorized regeneration, use the comparison rule above to decide
+   whether to continue. For a directly changed or rerun chapter, comparison
+   is unavailable. If either the outgoing snapshot or the final scene's boundary close
    changed from before the edits (or comparison is unavailable), repeat for
    the next storyboarded chapter in order, including across books, using
    the refreshed predecessor. Never skip a gap.
-   Stop when both are unchanged or no storyboarded successor exists. Process
-   any independently edited chapters even after an unchanged boundary.
-   Only then mark this warning resolved by replacing its prefix with
+   Stop when both are unchanged under the comparison rule or no storyboarded successor exists. Process
+   any independently pending chapters even after an unchanged boundary.
+
+   If continuing, move the warning to the next affected chapter before
+   replaying it. Keep the old warning until the update succeeds.
+   Verify the predecessor is valid and outside every blocked range before
+   using it. If the update or check fails, stop and retain warning coverage
+   from the earliest uncertain chapter. On replay failure leave the warning
+   at the first unrefreshed chapter and stop.
+
+   On success, confirm no work remains. Only then mark this warning resolved
+   by replacing its prefix with
    `Reader-state refresh resolved:`.

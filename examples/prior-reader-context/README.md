@@ -130,7 +130,44 @@ Reader-state refresh blocked: plot/book1/chapter02 onward — stale crossing ent
 
 A fresh session must reject chapter 2's apparently valid empty snapshot as
 a seed. After correction replay again: the two-bell replacement and retirement
-still leave an empty output and unchanged close. Stop and resolve the warning.
+still leave an empty output and unchanged close. Resolve the warning here
+because there is no chapter 3. A previously blocked chapter has no trusted
+comparison, so an existing chapter 3 would require replay.
+
+**Rerun regression:** Start again with both chapters storyboarded. Rerun
+chapter 1 with the three-bell change, publishing both blocks and snapshot.
+Expect the same chapter 2 warning above despite chapter 1's unchanged close.
+In a variant where chapter 2 never mentions the signal, its saved one-bell
+snapshot still passes schema validation. Refresh it to three bells before
+chapter 3 can use it. A change to the close alone also requires replay
+(check `Since previous scene`). Only a replayed, otherwise untouched
+successor with a trusted unchanged boundary can stop propagation early.
+
+**Blocked recovery:** Alternatively rerun `scene_generation` for the original
+chapter 2 and add `scene03`. The missing blocks stop replay at chapter 2.
+For either this or the stale crossing entry above, try `storyboarding`:
+refuse chapter 3 and preserve chapter 2's hand edits unless the author
+explicitly approves replacing them. With approval and a valid chapter 1
+seed, regenerate chapter 2. Interrupt just after publication: the pending
+warning must still protect chapter 3. Resume with the old boundary unknown,
+advance the warning and replay any storyboarded successor before clearing it.
+
+**False stop:** In a three-chapter variant, chapter 2 ends at the gate with
+an empty snapshot. Chapter 3 opens with a gate-to-harbor transition. Edit
+the close to the bridge, block on a plan conflict, then correct the plan
+and authorize regeneration. The saved and regenerated closes both say
+bridge and both snapshots are empty. Reject that comparison: chapter 3
+still assumes the gate. Replay must stop there with the warning active.
+Repeat without logging the hand edit or leaving a warning. Both an approved
+rerun and a `revise` that leaves the bridge in place must still reach
+chapter 3 and flag its stale transition. If chapter 3 was already covered
+on entry, even a matching replay there cannot clear an existing chapter 4.
+
+**Warning handoff:** On either a clean rerun or blocked recovery, interrupt
+after publishing chapter 2 but before advancing the warning. Chapter 2
+remains covered and cannot seed chapter 3. A failed warning update must
+leave it covered. After successful recovery, verify coverage starts at
+chapter 3 and the chapter 2 seed validates before replaying chapter 3.
 
 Compare the [expected full report](cases/boundary/plot/book1/chapter02/storyboards/storyboard-review.md)
 against all four checks. No `reveals.md` exists. Acting on the ordinary
@@ -138,6 +175,15 @@ public signal needs Check 4 context; it does not disclose a secret. Changing
 the first beat to `reveal` with no setup must instead yield `UNSETUP` under
 Check 2 even with a valid seed. A stale replacement at scene02 is
 `INCONSISTENT`, as is retaining the retired signal in chapter02's output.
+
+**Unestablished ordinary knowledge:** Remove the notice and bell rule from
+chapter 1, save an empty live array and omit the bell from chapter 2's entry.
+Keep the one-toll crossing and “Kit trusted the familiar signal.” Expect
+`INCOMPLETE (reader_state_in)` on the crossing beat without an ID, even
+with no entry claim to contradict. Repeat as the true opening with valid
+sentinels: same finding. Establish the public rule visibly in an earlier
+beat of that scene and the dependency passes. A missing seed instead
+requires `UNVERIFIABLE`; the reveal control above remains Check 2's job.
 
 `check-boundary.py` checks workflow text, declarations, predecessor resolution,
 the source → seed → entry relationship, replacement, retirement, report and

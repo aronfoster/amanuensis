@@ -17,6 +17,7 @@ REPORT = SECOND + "/storyboards/storyboard-review.md"
 BELL = "One bell promises safe passage."
 CHANGE = "Two bells now required."
 AUTHOR, REVIEW = "steps/storyboarding.md", "steps/storyboard-review.md"
+SCENES = "steps/scene-generation.md"
 LAYOUT, RULES = "project-layouts.md", "reader-state.md"
 
 
@@ -27,7 +28,7 @@ def field(block, heading):
 class Boundary(TestCase):
     def setUp(self):
         self.docs = {p: (AGENTS / p).read_text() for p in
-                     (AUTHOR, REVIEW, LAYOUT, RULES, "revision.md", "steps/drafting.md")}
+                     (AUTHOR, REVIEW, LAYOUT, RULES, "revision.md", "steps/drafting.md", SCENES)}
         self.files = {p.relative_to(CASE).as_posix(): p.read_text()
                       for p in CASE.rglob("*") if p.is_file()}
 
@@ -51,9 +52,29 @@ class Boundary(TestCase):
                        "seed on the first block **and** for the outgoing snapshot on the final block",
                        "unestablished extra item, wrong ID or source, stale or incorrect `fact`",
                        "Do not draft from affected entries or use stale snapshots as seeds",
+                       "After `storyboarding` publishes a validated replacement, start at step 3",
+                       "Always replay the first storyboarded successor of each directly edited "
+                       "or rerun chapter, even without a warning",
+                       "Only a successor replayed in this pass and not itself directly edited "
+                       "may stop propagation on equality",
+                       "Match new items by source and fact; compare IDs only for items inherited",
                        "Reader-state refresh blocked: <chapter-folder> onward",
-                       "Treat every covered seed as invalid",
-                       "Advance the warning as each chapter clears",
+                        "Treat every covered seed as invalid",
+                       "create or retain the warning below at the earliest affected chapter",
+                       "If it cannot be saved, do not publish",
+                       "Before using a snapshot, `storyboarding`, Check 4 and refresh must check "
+                       "only unresolved lines with this prefix",
+                       "A rerun request alone is insufficient",
+                       "Within the range, block storyboarding",
+                       "Only at the first blocked chapter may `storyboarding` regenerate, "
+                       "and only with explicit author approval to replace existing blocks "
+                       "including hand edits, plus a valid predecessor outside the blocked "
+                       "range or the true opening",
+                       "Keep the warning through validation and publication",
+                       "Never regenerate later chapters in the range",
+                       "without the pre-change boundary treat comparison as unavailable",
+                       "For any chapter already covered by a warning when this pass began, "
+                       "comparison is unavailable throughout the pass",
                        "Only then mark this warning resolved",
                        "Preserve all blocks; do not rerun `storyboarding`",
                        "Stop on invalid inputs, incomplete blocks, conflicts with the edited plan",
@@ -64,12 +85,33 @@ class Boundary(TestCase):
                        "Never skip a gap",
                        "Stop when both are unchanged"):
             self.assertIn(phrase, rules)
+        step3 = rules.partition("3. **After every validated publication**")[2]
+        self.assertIn("move the warning to the next affected chapter before replaying it", step3)
+        self.assertIn("Verify the predecessor is valid and outside every blocked range before using it", step3)
+        self.assertIn("If the update or check fails, stop and retain warning coverage", step3)
         revision = " ".join(docs["revision.md"].split())
+        self.assertIn("save the refresh warning before the first storyboard or plan edit", revision)
+        self.assertIn("secure the applicable refresh warning before editing it", revision)
+        self.assertIn("Always replay the first storyboarded successor of each revised chapter", revision)
+        self.assertIn("If saving fails, stop before editing", revision)
         self.assertIn("ask to include conflicting lines outside the agreed scope", revision)
         self.assertIn("If declined, leave those lines intact and record the blocked refresh", revision)
         self.assertIn("never sweep results as reader evidence", revision)
-        for path in (AUTHOR, REVIEW, "revision.md"):
+        for path in (AUTHOR, REVIEW, "revision.md", SCENES):
             self.assertIn("snapshot-only refresh in `agents/reader-state.md`", docs[path])
+        for path in (AUTHOR, SCENES):
+            self.assertIn("  - <reader-refresh-inputs>", inputs(path))
+            self.assertIn("path: <reader-refresh-inputs>\n    kind: source\n    required: false",
+                          docs[path])
+            outputs = docs[path].partition("outputs:\n")[2].split("preconditions:")[0].splitlines()
+            self.assertIn("  - <refresh-chapter>/reader-state.json", outputs)
+            self.assertIn("  - open-questions.md", outputs)
+        self.assertIn("never extra generation context", docs[LAYOUT])
+        self.assertIn("secure the warning before overwriting the list, then replay from step 1",
+                      docs[SCENES])
+        self.assertIn("Include the first storyboarded successor even on an unchanged rerun. Preserve existing blocks.",
+                      docs[SCENES])
+        self.assertIn("counts as complete once refresh finishes or the blocker is recorded", docs[SCENES])
         self.assertIn("**8192 bytes** and **32 live items**", " ".join(docs[RULES].split()))
         for name in (AUTHOR, REVIEW):
             for path in ("<prior-reader-state>", "<prior-scene-storyboards>",
@@ -90,6 +132,19 @@ class Boundary(TestCase):
         self.assertIn("Seed the rolling ledger with `<prior-reader-state>`", author)
         self.assertIn("Select from the rolling ledger", author)
         self.assertIn("Persist only the live chapter-close snapshot.", author)
+        self.assertIn("If storyboard blocks already exist, assume they may contain hand edits. "
+                      "Require explicit author approval to replace them, including any edits. "
+                      "A rerun request alone is insufficient. If the author already approved "
+                      "this replacement, do not ask again.", author)
+        self.assertIn("after publication the coordinator must apply step 3 of the snapshot-only refresh in `agents/reader-state.md`, "
+                      "including on reruns", author)
+        self.assertIn("Record completion only after refresh finishes or the downstream blocker is recorded", author)
+        self.assertIn("secure the warning before replacing outputs", author)
+        self.assertIn("Always replay the first storyboarded successor, even if the boundary looks unchanged", author)
+        self.assertIn("Never use existing outputs as generation inputs", author)
+        self.assertIn("Advance the warning and verify the published seed is valid and uncovered "
+                      "before successor replay", author)
+        self.assertIn("preserve warning coverage per step 3", author)
         self.assertIn("do not use the opening sentinels, guess, scan earlier storyboards, "
                       "or read prior prose.", author)
         review = docs[REVIEW].partition("## Behavior")[2]
@@ -97,6 +152,10 @@ class Boundary(TestCase):
         self.assertIn("Replay `agents/reader-state.md`", check4)
         self.assertIn("`<prior-scene-storyboards>` and `<prior-reader-state>`", check4)
         self.assertIn("`INCOMPLETE` for omitted relevant context", check4)
+        self.assertIn("For every block, including the true opening and later beats within a scene", check4)
+        self.assertIn("even if the entry is silent", check4)
+        self.assertIn("record `INCOMPLETE (reader_state_in)` on the dependent beat without an item ID", check4)
+        self.assertIn("Reveal setup stays with Check 2", check4)
         self.assertIn("Never follow snapshot citations", check4)
         check2 = review.partition("#### Check 2:")[2].split("#### Check 3:")[0]
         for phrase in ("every `beat_type: reveal`", "A snapshot never proves reveal setup",
@@ -169,7 +228,10 @@ class Boundary(TestCase):
         self.assertIn("gate is open", field(files[LAST], "Reader takeaway"))
         self.assertEqual(field(files[ENTRY], "Reader state in"), item["fact"],
                          "chapter02 block 001: INCONSISTENT (reader_state_in)")
-        self.assertIn("gate to the crossing", field(files[ENTRY], "Since previous scene"))
+        close = field(files[LAST], "Reader takeaway").splitlines()[-1]
+        origin = "bridge" if "bridge" in close else "gate"
+        self.assertIn(f"{origin} to the crossing", field(files[ENTRY], "Since previous scene"),
+                      "chapter02 block 001: INCONSISTENT (since_previous_scene)")
         self.assertIn(CHANGE, field(files[ENTRY], "Reader takeaway").splitlines())
         self.assertEqual(field(files[END], "Reader state in"), CHANGE)
         self.assertIn("ends permanently", field(files[END], "Reader takeaway"))
@@ -203,6 +265,67 @@ class Boundary(TestCase):
         f[ENTRY] = f[ENTRY].replace(BELL, edited).replace("one toll", "three tolls")
         self.artifacts(f, edited)
 
+    def test_rerun_with_storyboarded_successor(self):
+        # Publish both changed outputs. The silent close and chapter 2's
+        # well-formed empty snapshot hide an incompatible opening.
+        f = self.files.copy()
+        changed = "Three bells promise safe passage."
+        for path in (EARLY, SEED):
+            f[path] = f[path].replace(BELL, changed).replace("single-bell", "three-bell")
+        self.assertEqual(self.snapshot(f[OUT], SECOND), [])
+        with self.assertRaisesRegex(AssertionError, "chapter02 block 001: INCONSISTENT"):
+            self.artifacts(f, changed)
+        # Authorized replacement restores the entry; same retirement and close.
+        f[ENTRY] = f[ENTRY].replace(BELL, changed).replace("one toll", "three tolls")
+        self.artifacts(f, changed)
+
+    def test_scene_list_rerun_missing_blocks(self):
+        f = self.files.copy()
+        f[SECOND + "/scene-list.md"] += "\n## scene03\n\nLeave the crossing.\n"
+        self.assertEqual(self.snapshot(f[OUT], SECOND), [])
+        planned = re.findall(r"^## (scene\d+)$", f[SECOND + "/scene-list.md"], re.M)
+        missing = [s for s in planned if f"{SECOND}/storyboards/{s}-beat01-storyboard.md" not in f]
+        self.assertEqual(missing, ["scene03"])
+        with self.assertRaisesRegex(AssertionError, "scene03"):
+            self.artifacts(f)
+
+    def test_unestablished_signal(self):
+        # Fixed specimen: this action presupposes the one-bell rule.
+        crossing = self.files[ENTRY]
+        self.assertIn("beat_type: action", crossing)
+        self.assertIn("trusted the familiar signal", field(crossing, "Reader takeaway"))
+        self.assertIn("one toll", field(crossing, "Beat"))
+        self.assertIn("INCOMPLETE (reader_state_in): [beat] — assumes prior reader knowledge",
+                      self.docs[REVIEW])
+
+        def check_clean(block, seed, earlier):
+            facts = [row["fact"] for row in seed]
+            for beat in earlier:
+                facts.extend(field(beat, "Reader takeaway").splitlines())
+            if "trusted the familiar signal" in field(block, "Reader takeaway"):
+                self.assertIn(BELL, facts, "INCOMPLETE (reader_state_in)")
+
+        check_clean(crossing, self.snapshot(self.files[SEED], FIRST), [self.files[LAST]])
+        empty = self.snapshot(json.dumps(dict(chapter=FIRST, live=[])), FIRST)
+        silent = crossing.replace(BELL, "The gate is open.")
+        with self.assertRaisesRegex(AssertionError, "INCOMPLETE"):
+            check_clean(silent, empty, [self.files[LAST]])
+        opening = crossing
+        for heading in ("Reader state in", "Since previous scene"):
+            opening = opening.replace(field(crossing, heading), field(self.files[EARLY], heading))
+        with self.assertRaisesRegex(AssertionError, "INCOMPLETE"):
+            check_clean(opening, [], [])
+        check_clean(crossing, [], [self.files[EARLY]])
+
+    def test_unrecorded_close_edit(self):
+        f = self.files.copy()
+        # An approved rerun reproduces the hand-edited close and identical seed.
+        f[LAST] = f[LAST].replace("The gate is open.", "The gate is open. Kit reaches the bridge.")
+        with self.assertRaisesRegex(AssertionError, "INCONSISTENT .since_previous_scene"):
+            self.artifacts(f)
+        f[ENTRY] = f[ENTRY].replace("gate to the crossing", "bridge to the crossing")
+        self.artifacts(f)
+
     def test_workflow_mutations(self):
         self.contract(self.docs)
         for path, marker in ((RULES, "## Ordered pass"), (AUTHOR, "## Behavior"),
@@ -218,6 +341,7 @@ class Boundary(TestCase):
             (RULES, "Exclude concealed", "Include concealed"),
             (RULES, "Preserve all blocks", "Regenerate all blocks"),
             (RULES, "Do not draft", "Draft"),
+            (RULES, "start at step 3", "skip successor refresh"),
             (RULES, "Never infer prior facts", "Infer prior facts"),
             (RULES, "Never skip a gap", "Skip a gap"),
             (RULES, "repeat for", "do not repeat for"),
@@ -225,6 +349,40 @@ class Boundary(TestCase):
             (RULES, "Treat every covered seed as invalid", "Trust every covered seed"),
             (RULES, "Only then mark this warning resolved", "Immediately clear the warning"),
             (AUTHOR, "check unresolved refresh warnings", "ignore refresh warnings"),
+            (AUTHOR, "apply step 3", "skip step 3"),
+            (AUTHOR, "If storyboard blocks already exist", "If hand edits are detected"),
+            (AUTHOR, "do not ask again", "ask again"),
+            (AUTHOR, "Record completion only after", "Record completion before"),
+            (SCENES, "complete once refresh finishes", "complete before refresh finishes"),
+            (RULES, "be saved, do not publish", "be saved, publish anyway"),
+            (RULES, "refresh must check", "refresh may ignore"),
+            (RULES, "A rerun request alone is insufficient", "A rerun request is approval"),
+            ("revision.md", "warning before the first", "warning after the first"),
+            ("revision.md", "stop before editing", "continue editing"),
+            (AUTHOR, "preserve warning coverage", "clear warning coverage"),
+            (AUTHOR, "before successor replay", "after successor replay"),
+            (RULES, "comparison is unavailable throughout", "comparison is valid throughout"),
+            (RULES, "outside every blocked range", "inside a blocked range"),
+            (RULES, "stop and retain warning coverage", "continue without a warning"),
+            (AUTHOR, "secure the warning before", "secure the warning after"),
+            (AUTHOR, "Always replay the first", "Skip the first"),
+            (RULES, "Always replay the first", "Optionally replay the first"),
+            ("revision.md", "Always replay the first", "Skip the first"),
+            (REVIEW, "including the true opening", "excluding the true opening"),
+            (REVIEW, "even if the entry is silent", "only for explicit entry claims"),
+            (REVIEW, "without an item ID", "only with a live item ID"),
+            (AUTHOR, "<refresh-chapter>/reader-state.json", ""),
+            (SCENES, "snapshot-only refresh", "full rerun"),
+            (SCENES, "even on an unchanged rerun", "only on a changed rerun"),
+            (SCENES, "Preserve existing blocks", "Delete existing blocks"),
+            (SCENES, "then replay from step 1", "then stop"),
+            (RULES, "block storyboarding", "allow storyboarding"),
+            (RULES, "Only at the first blocked chapter", "Anywhere"),
+            (RULES, "only with explicit author approval", "without approval"),
+            (RULES, "valid predecessor outside", "predecessor inside"),
+            (RULES, "Never regenerate later", "Regenerate later"),
+            (RULES, "Keep the warning through", "Clear the warning before"),
+            (RULES, "move the warning", "resolve the warning"),
             (REVIEW, "check unresolved refresh warnings", "ignore refresh warnings"),
             ("revision.md", "ask to include conflicting lines", "rewrite conflicting lines"),
             ("revision.md", "never sweep results", "use sweep results"),
