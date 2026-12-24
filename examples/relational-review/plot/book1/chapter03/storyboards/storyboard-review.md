@@ -24,7 +24,7 @@
 - Premature disclosures: 1
 - Takeaway/concealment contradictions: 0
 - Scene-entry structure violations: 0
-- Reader-state inconsistencies / premature claims / unverifiable claims: 0
+- Reader-state omissions / inconsistencies / premature claims / unverifiable claims: 0
 - Cross-scene delta inconsistencies / omissions: 0
 - Overloaded scene-entry fields: 0
 - Blocks fully clean: 3 of 4

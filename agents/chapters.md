@@ -49,6 +49,9 @@ Each file is an independently draftable block. There is no longer a single chapt
 - The schema for an individual storyboard file is defined in `agents/storyboard-schema.md`.
 - The generation step that produces these files from the scene list is defined in `agents/steps/storyboarding.md`.
 
+### `reader-state.json` (book and series only)
+Storyboarding saves live planned reader context here at chapter close. After editing blocks, follow the snapshot-only refresh in `agents/reader-state.md`.
+
 ### Versioned drafts (`draft-vNN.md`)
 Actual prose.
 

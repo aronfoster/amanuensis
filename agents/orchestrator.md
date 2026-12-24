@@ -139,6 +139,10 @@ In each case the dispatcher describes the problem to the human and exits. Recove
 
 To rerun any step — completed or not — invoke `run_step` with its step_id. Completed steps stay `[x]`: the completion action is a no-op on an already-checked line, and downstream checkboxes are never rewound. Checkbox state records history (completed at least once), not validity; artifact freshness stamps (`Reviewed-draft:`, per the invariant below) are what protect downstream consumers from consuming superseded output. Any existing output files from the rerun step are overwritten — except versioned drafts: a prose-advancing rerun writes `<next-draft>` (a new file) rather than overwriting.
 
+Replacing existing storyboards requires explicit author approval for all project types (see `agents/steps/storyboarding.md`); for books and series, `storyboarding` and `scene_generation` reruns must also follow the blocked-chapter and refresh warning rules in `agents/reader-state.md`.
+
+Before invoking `drafting` for a book or series, the human must check `open-questions.md` for unresolved reader-state refresh warnings and defer drafting any covered chapter. If the chapter or a later one already has storyboards, then after hand-editing its plans or storyboards the human must ask an agent to run the snapshot-only refresh in `agents/reader-state.md` for that chapter; it has no command of its own. The `run-step` and `next-step` prompts repeat both reminders. The dispatcher enforces neither.
+
 A rerun is a branch exactly when the draft the step reads is not the current active head — that is, when a read-from draft (`run_step <step_id> from <draft-vNN>`) names an earlier draft. On a branch, the prose-advancing step's completion action repoints `Active-head` to the new draft and stamps the displaced drafts `superseded_by`, per the algorithm in `agents/project-layouts.md`. A rerun from the active head (or with no read-from argument) is a linear advance and supersedes nothing.
 
 ## Path resolution by project type

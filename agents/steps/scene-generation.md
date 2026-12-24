@@ -6,10 +6,16 @@ inputs:
   - characters/<character-id>/profile.md
   - characters/<character-id>/knowledge/baseline.md
   - canon/**/*.md
+  - <reader-refresh-inputs>
 outputs:
   - <chapter-folder>/scene-list.md
   - open-questions.md
+  - <refresh-chapter>/reader-state.json
 preconditions:
+  - path: <reader-refresh-inputs>
+    kind: source
+    required: false
+    review_sensitive: false
   - path: <story-plan>
     kind: source
     required: true
@@ -38,6 +44,7 @@ Translate the project's story plan into a scene-by-scene plan for the chapter cu
 
 ## Inputs
 
+- `<reader-refresh-inputs>` — conditional maintenance only, scoped per `agents/project-layouts.md`. Only refresh may write snapshots or advance refresh warnings.
 - `<story-plan>` — the project's planning file. Resolved per project_type by `agents/project-layouts.md`. For `short_story` this is `plot/summary.md` by default; for `book` and `series` it is the per-book overview file. The consuming project's local `AGENTS.md` may override the default.
 - `characters/<character-id>/profile.md` — stable character core for every character relevant to this chapter. Read all profiles, not only POV characters; supporting characters' motivations and continuity constraints affect scene shape.
 - `characters/<character-id>/knowledge/baseline.md` — what each character knows before the story begins. Required to plan reveals and concealments honestly: a scene cannot reveal to a character something they already know, and concealment only matters relative to current knowledge.
@@ -58,7 +65,7 @@ Translate the project's story plan into a scene-by-scene plan for the chapter cu
    - consequences for downstream scenes
    - which character knowledge files and canon files the scene depends on
    These match the field intent informally described in `agents/chapters.md`. Keep the entries terse — this is scene-level planning, not storyboarding. Beat-level decomposition belongs to `agents/steps/storyboarding.md`.
-4. Write the result to `<chapter-folder>/scene-list.md` using the shape under **Outputs** below.
+4. Apply **Idempotency** below before overwriting the list, including any required warning. Write `<chapter-folder>/scene-list.md` per **Outputs**, then complete any required refresh or record its blocker.
 5. For any plan ambiguity that forced a guess, append an entry to project-root `open-questions.md` using the importance-tagged format:
 
    ```markdown
@@ -77,7 +84,9 @@ The developer verifies this step end-to-end for `short_story` only. The body use
 
 ### Idempotency
 
-The step overwrites `<chapter-folder>/scene-list.md` if it already exists. Humans who want to preserve prior output rename or move it before re-running the step. Open-questions entries are appended; the step does not edit existing entries in `open-questions.md`.
+The step overwrites `<chapter-folder>/scene-list.md` if it already exists. Humans who want to preserve prior output rename or move it before re-running the step. Append ordinary questions; only refresh warnings may be updated.
+
+For a `book` or `series` chapter with storyboards or storyboarded successors, the step agent must start the snapshot-only refresh in `agents/reader-state.md`: secure the warning before overwriting the list, then replay from step 1. Include the first storyboarded successor even on an unchanged rerun. Preserve existing blocks. If replay stalls, report the persistent warning and the author's recovery choices. The published list counts as complete once refresh finishes or the blocker is recorded.
 
 ## Outputs
 
@@ -107,7 +116,8 @@ The step overwrites `<chapter-folder>/scene-list.md` if it already exists. Human
 
   Match the field intent described in `agents/chapters.md`. Add other terse fields if the plan demands them, but do not expand entries into beat plans — that is `agents/steps/storyboarding.md`'s job.
 
-- `open-questions.md` (appended) — one entry per ambiguity logged during this run, in the importance-tagged format above.
+- `<refresh-chapter>/reader-state.json` — affected snapshots during book or series refresh only.
+- `open-questions.md` — append ordinary ambiguities in the format above; maintain refresh warnings per **Idempotency**.
 
 ## Open questions handling
 
